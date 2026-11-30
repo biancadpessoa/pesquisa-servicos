@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<title>Como foi o seu serviço?</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-page:#FAFAFA; --bg:#FFFFFF; --bg-subtle:#F0F0F0;
+    --brand:#EA5B0C; --brand-hover:#DD3906; --brand-pressed:#B43007; --brand-subtle:#FEF3EC;
+    --sec:#234E79; --sec-subtle:#ECF3F9; --sec-pressed:#C4D9EE;
+    --text:#30363C; --text-subtle:#434C56; --text-subtlest:#5D6976; --text-inverse:#FFFFFF;
+    --border-bold:#DBDBDB; --focus:#2363D9; --danger:#CF222E; --disabled:#DBDBDB;
+    --shadow:0 1px 4px 0 #0000001F;
+    --font:"Inter",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:var(--font);color:var(--text);background:var(--bg-page);letter-spacing:.2px;font-size:16px;line-height:22px}
+  .app{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+  header{position:sticky;top:0;z-index:2;background:var(--bg);box-shadow:var(--shadow)}
+  .head{display:flex;align-items:center;gap:12px;padding:12px 16px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-content:center;font-weight:700}
+  .head b{display:block;font-size:16px;line-height:20px}
+  .head small{color:var(--text-subtlest);font-size:12px;line-height:14px}
+  .progress{height:4px;background:var(--bg-subtle)}
+  .progress>i{display:block;height:100%;width:0;background:#FF832B;border-radius:0 8px 8px 0;transition:width .3s}
+  #chat{flex:1;padding:16px 16px 8px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:85%;padding:10px 14px;border-radius:16px;animation:in .2s ease-out;white-space:pre-wrap;word-wrap:break-word}
+  .bot{align-self:flex-start;background:var(--bg-subtle);border-bottom-left-radius:4px}
+  .me{align-self:flex-end;background:var(--sec);color:var(--text-inverse);border-bottom-right-radius:4px}
+  .typing{display:inline-flex;gap:4px;padding:14px}
+  .typing span{width:6px;height:6px;border-radius:50%;background:var(--text-subtlest);animation:blink 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes blink{50%{opacity:.25}} @keyframes in{from{opacity:0;transform:translateY(4px)}}
+  #input{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--bg-subtle);padding:12px 16px 16px}
+  #input:empty{display:none}
+  .scale{display:grid;gap:8px}
+  .scale.s5{grid-template-columns:repeat(5,1fr)} .scale.s11{grid-template-columns:repeat(6,1fr)}
+  .scale-labels{display:flex;justify-content:space-between;color:var(--text-subtlest);font-size:12px;line-height:14px;margin-top:6px}
+  .opt{min-height:44px;padding:10px 14px;border:1.3px solid var(--border-bold);border-radius:9999px;background:transparent;color:var(--text);
+       font:400 15px/20px var(--font);cursor:pointer;text-align:center}
+  .opt:hover{background:var(--sec-subtle);border-color:var(--focus)}
+  .opt.sel{background:var(--sec-subtle);color:var(--focus);border-color:var(--focus);font-weight:600}
+  .opt:focus-visible,.btn:focus-visible,textarea:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+  .scale .opt{padding:10px 0;border-radius:8px;font-weight:600}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;gap:8px;margin-top:12px}
+  .btn{flex:1;height:48px;border:0;border-radius:8px;font:600 16px/22px var(--font);cursor:pointer}
+  .btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:var(--brand-hover)}.btn-primary:active{background:var(--brand-pressed)}
+  .btn-primary:disabled{background:var(--disabled);color:#757575;cursor:default}
+  .btn-ghost{background:transparent;color:var(--text-subtlest)}.btn-ghost:hover{background:var(--sec-subtle)}
+  textarea{width:100%;min-height:84px;padding:12px;border:1px solid #C1C8CE;border-radius:8px;font:400 16px/22px var(--font);color:var(--text);resize:vertical}
+  .undo{align-self:flex-end;background:none;border:0;color:var(--text-subtlest);font:400 13px var(--font);text-decoration:underline;cursor:pointer;padding:2px 4px}
+  .warn{color:var(--danger);font-size:12px;text-align:center;padding:4px 16px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="head">
+      <div class="avatar">M</div>
+      <div><b id="brand"></b><small>Pesquisa rápida · cerca de 3 min</small></div>
+    </div>
+    <div class="progress"><i id="bar"></i></div>
+  </header>
+  <main id="chat" aria-live="polite"></main>
+  <div id="warn" class="warn" hidden>Sem conexão no momento. Suas respostas serão enviadas assim que possível.</div>
+  <div id="input"></div>
+</div>
+
+<script>
+// Gerado pelo menu da planilha ("Versão aberta: B"). Não editar à mão: gere de novo.
+var CFG = {"marca":"Madeira Serviços","questions":[{"id":"csat","header":"CSAT serviço (1-5)","type":"scale","min":1,"max":5,"minLabel":"Muito insatisfeito","maxLabel":"Muito satisfeito","text":"Pra começar: de 1 a 5, quanto você ficou satisfeito(a) com o {servico}?"},{"id":"ces_contratacao","header":"Facilidade de contratar (1-5)","type":"scale","min":1,"max":5,"minLabel":"Muito difícil","maxLabel":"Muito fácil","text":"E na hora de contratar: quão fácil foi escolher e fechar o serviço?"},{"id":"canal","header":"Canal da compra","type":"single","prefill":true,"options":["Conversando com o agente de vendas no WhatsApp","Preenchendo o formulário no site"],"text":"Como você fez a contratação?"},{"id":"agente_entendeu","header":"Agente: entendeu a necessidade","type":"single","options":["Sim","Em parte","Não"],"showIf":{"q":"canal","in":["Conversando com o agente de vendas no WhatsApp"]},"text":"O agente de vendas entendeu o que você precisava?"},{"id":"agente_duvidas","header":"Agente: respondeu dúvidas","type":"single","options":["Sim, todas","Só algumas","Não","Não tive dúvidas"],"showIf":{"q":"canal","in":["Conversando com o agente de vendas no WhatsApp"]},"text":"Ele respondeu as suas dúvidas antes de você fechar a compra?"},{"id":"agente_humano","header":"Agente: quis falar com pessoa","type":"single","options":["Sim","Não"],"showIf":{"q":"canal","in":["Conversando com o agente de vendas no WhatsApp"]},"text":"Em algum momento você quis falar com uma pessoa em vez do agente de vendas?"},{"id":"form_info","header":"Formulário: encontrou as informações","type":"single","options":["Sim","Em parte","Não"],"showIf":{"q":"canal","in":["Preenchendo o formulário no site"]},"text":"Você encontrou na página todas as informações que precisava para contratar?"},{"id":"form_opcoes","header":"Formulário: clareza das opções","type":"single","options":["Sim","Mais ou menos","Não"],"showIf":{"q":"canal","in":["Preenchendo o formulário no site"]},"text":"Ficou claro quais opções escolher para descrever o seu serviço?"},{"id":"duvidas_contratacao","header":"Dúvidas na contratação","type":"multi","options":["Escolher as características do serviço","Entender o que estava incluso no preço","Escolher data e turno","Pagamento","Não tive dúvidas"],"exclusive":"Não tive dúvidas","text":"Em alguma etapa da contratação você ficou com dúvida? Pode marcar mais de uma."},{"id":"duvidas_detalhe","header":"Dúvida (detalhe)","type":"text","optional":true,"showIf":{"q":"duvidas_contratacao","notIncludes":"Não tive dúvidas"},"text":"Conta pra gente qual foi a dúvida."},{"id":"preco_decisao","header":"Peso do preço fechado na decisão","type":"single","options":["Foi o principal motivo","Ajudou a decidir","Não fez diferença"],"text":"Ver o preço fechado antes de contratar pesou na sua decisão?"},{"id":"preco_percepcao","header":"Percepção do valor pago","type":"single","options":["Barato","Justo","Um pouco caro","Caro"],"text":"E sobre o valor que você pagou pelo serviço, você achou:"},{"id":"preferencia_modelo","header":"Preferência: preço fechado x orçamentos","type":"single","options":["Preço fechado na hora de contratar","Receber orçamentos de profissionais e escolher um","Tanto faz"],"text":"Da próxima vez, como você prefere contratar?"},{"id":"pontualidade","header":"Profissional no dia/turno","type":"single","options":["Sim, no horário","Sim, mas atrasou","Precisou remarcar","Não compareceu"],"text":"O profissional foi no dia e turno combinados?"},{"id":"execucao","header":"Serviço como esperado","type":"single","options":["Sim, totalmente","Em parte","Não"],"showIf":{"q":"pontualidade","notIn":["Não compareceu"]},"text":"O serviço foi feito do jeito que você esperava?"},{"id":"extras","header":"Visita técnica / adicional","type":"single","options":["Não, só o serviço contratado","Teve visita técnica","Teve serviço adicional cobrado","Teve visita técnica e serviço adicional"],"showIf":{"q":"pontualidade","notIn":["Não compareceu"]},"text":"Durante o atendimento, aconteceu alguma destas situações?"},{"id":"visita_clareza","header":"Visita técnica: clareza","type":"single","options":["Sim","Mais ou menos","Não"],"showIf":{"q":"extras","in":["Teve visita técnica","Teve visita técnica e serviço adicional"]},"text":"A visita técnica deixou claro o que precisava ser feito e quanto ia custar?"},{"id":"adicional_facilidade","header":"Facilidade pagar adicional (1-5)","type":"scale","min":1,"max":5,"minLabel":"Muito difícil","maxLabel":"Muito fácil","showIf":{"q":"extras","in":["Teve serviço adicional cobrado","Teve visita técnica e serviço adicional"]},"text":"Quão fácil foi pagar o valor adicional pelo link no WhatsApp?"},{"id":"adicional_justo","header":"Adicional fez sentido","type":"single","options":["Sim","Mais ou menos","Não"],"showIf":{"q":"extras","in":["Teve serviço adicional cobrado","Teve visita técnica e serviço adicional"]},"text":"O valor adicional cobrado fez sentido pra você?"},{"id":"nps","header":"NPS (0-10)","type":"scale","min":0,"max":10,"minLabel":"Nada provável","maxLabel":"Muito provável","text":"De 0 a 10, quanto você recomendaria a {marca} para um amigo ou familiar?"},{"id":"nps_motivo","header":"Motivo da nota","type":"text","optional":true,"text":"O que mais pesou nessa nota?"},{"id":"recompra","header":"Contrataria de novo","type":"single","options":["Sim, com certeza","Talvez","Não"],"text":"Você contrataria um serviço com a gente de novo?"},{"id":"contato","header":"Aceita contato","type":"single","options":["Pode sim","Prefiro não"],"text":"Última! Podemos te chamar aqui no WhatsApp para conversar um pouco mais sobre a sua experiência?"}],"canais":{"a":"Conversando com o agente de vendas no WhatsApp","f":"Preenchendo o formulário no site"},"categorias":{"e":"Eletricista","n":"Encanador"},"form":{"action":"https://docs.google.com/forms/d/e/1FAIpQLSd3v20FaTkHMdvHPiOFXBLqYRt36RdZtQE1lj2avystsR7qXg/formResponse","token":"entry.390715134","payload":"entry.2066701184","concluiu":"entry.1687046904"}};
+var params = new URLSearchParams(location.search);
+var BOOT = {
+  token: params.get('t') || '',
+  nome: (params.get('n') || '').slice(0, 40),
+  marca: CFG.marca,
+  questions: CFG.questions,
+  prefilled: {}
+};
+var cat = CFG.categorias[params.get('s')];
+BOOT.servico = cat ? 'serviço de ' + cat.toLowerCase() : 'serviço';
+if (CFG.canais[params.get('c')]) BOOT.prefilled.canal = CFG.canais[params.get('c')];
+BOOT.preview = BOOT.token === 'preview';
+
+// retomada no mesmo aparelho
+var KEY = 'pesq_' + BOOT.token, stored = {};
+try { stored = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+BOOT.answers = stored.answers || {};
+BOOT.concluded = !!stored.concluded;
+var Q = BOOT.questions;
+var answers = {};           // respostas atuais (id -> valor)
+var hist = [];           // [{qid, nodes:[...]}] para desfazer
+var current = -1;           // índice da pergunta aberta
+var chat = document.getElementById('chat');
+var input = document.getElementById('input');
+var DELAY = 550;
+
+document.getElementById('brand').textContent = BOOT.marca;
+
+// ------------------------------------------------ util
+function fill(t){ return t.replace('{servico}', BOOT.servico).replace('{marca}', BOOT.marca).replace('{nome}', BOOT.nome || ''); }
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function scrollEnd(){ setTimeout(function(){ window.scrollTo(0, document.body.scrollHeight); }, 30); }
+function asText(q, v){ return Array.isArray(v) ? v.join(', ') : String(v); }
+
+var PRE = BOOT.prefilled || {};
+function visible(q){
+  if (PRE[q.id] !== undefined) return false;   // já veio da base
+  var c = q.showIf; if (!c) return true;
+  var v = answers[c.q];
+  if (v === undefined || v === '') return false;
+  if (c.in) return c.in.indexOf(v) >= 0;
+  if (c.notIn) return c.notIn.indexOf(v) < 0;
+  if (c.notIncludes) return Array.isArray(v) ? v.indexOf(c.notIncludes) < 0 : v !== c.notIncludes;
+  return true;
+}
+
+function updateBar(){
+  var vis = Q.filter(visible), done = vis.filter(function(q){ return answers[q.id] !== undefined; }).length;
+  document.getElementById('bar').style.width = (vis.length ? Math.round(done / vis.length * 100) : 0) + '%';
+}
+
+function botSay(text, cb, instant){
+  if (instant){ var m = el('div','msg bot',text); chat.appendChild(m); scrollEnd(); cb && cb(m); return; }
+  var t = el('div','msg bot typing'); t.innerHTML = '<span></span><span></span><span></span>';
+  chat.appendChild(t); scrollEnd();
+  setTimeout(function(){ t.className = 'msg bot'; t.textContent = text; scrollEnd(); cb && cb(t); }, DELAY);
+}
+function meSay(text){ var m = el('div','msg me',text); chat.appendChild(m); scrollEnd(); return m; }
+
+// ------------------------------------------------ envio: estado completo + seq (o mais novo prevalece)
+var seq = stored.seq || 0, pending = null, sending = false, tries = 0, done = BOOT.concluded;
+function save(qid, value, finished){
+  if (finished) done = true;
+  seq = Math.max(seq + 1, Date.now());   // monotônico e válido entre aparelhos
+  var own = {};
+  Object.keys(answers).forEach(function(k){ if (PRE[k] === undefined) own[k] = answers[k]; });
+  try { localStorage.setItem(KEY, JSON.stringify({ answers: own, concluded: done, seq: seq })); } catch (e) {}
+  pending = { seq: seq, answers: own, finished: done };
+  flush();
+}
+function flush(){
+  if (sending || !pending || BOOT.preview) { if (BOOT.preview) pending = null; return; }
+  sending = true;
+  var job = pending;
+  var body = new URLSearchParams();
+  body.append(CFG.form.token, BOOT.token);
+  body.append(CFG.form.payload, JSON.stringify({ seq: job.seq, answers: job.answers }));
+  body.append(CFG.form.concluiu, job.finished ? 'sim' : 'nao');
+  fetch(CFG.form.action, { method: 'POST', mode: 'no-cors', body: body })
+    .then(function(){
+      sending = false; tries = 0; document.getElementById('warn').hidden = true;
+      if (pending === job) pending = null;
+      flush();
+    })
+    .catch(function(){
+      sending = false; tries++;
+      document.getElementById('warn').hidden = false;
+      setTimeout(flush, Math.min(15000, 1500 * tries));
+    });
+}
+window.addEventListener('beforeunload', function(e){ if (pending){ e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('online', flush);
+
+// ------------------------------------------------ fluxo
+function nextIndex(from){
+  for (var i = from + 1; i < Q.length; i++){
+    var q = Q[i];
+    if (visible(q)) return i;
+    if (answers[q.id] !== undefined && PRE[q.id] === undefined){ delete answers[q.id]; save(q.id, ''); } // deixou de se aplicar
+  }
+  return -1;
+}
+
+function ask(i, instant){
+  current = i;
+  input.innerHTML = '';
+  if (i < 0) return finish();
+  var q = Q[i];
+  botSay(fill(q.text), function(node){
+    hist.push({ qid:q.id, nodes:[node] });
+    renderInput(q);
+  }, instant);
+}
+
+function answer(q, value){
+  answers[q.id] = value;
+  var h = hist[hist.length - 1];
+  h.nodes.push(meSay(value === '' ? 'Pular' : asText(q, value)));
+  input.innerHTML = '';
+  var nx = nextIndex(Q.indexOf(q));
+  save(q.id, value, nx < 0);
+  updateBar();
+  ask(nx);
+}
+
+function undo(){
+  if (hist.length < 2) return;
+  hist.pop().nodes.forEach(function(n){ n.remove(); });       // pergunta atual
+  var prev = hist[hist.length - 1];
+  prev.nodes.slice(1).forEach(function(n){ n.remove(); });        // resposta anterior
+  prev.nodes = prev.nodes.slice(0, 1);
+  delete answers[prev.qid];
+  current = Q.findIndex(function(q){ return q.id === prev.qid; });
+  updateBar();
+  renderInput(Q[current]);
+}
+
+function undoLink(){
+  if (hist.length < 2) return null;
+  var b = el('button','undo','Corrigir resposta anterior'); b.type = 'button'; b.onclick = undo; return b;
+}
+
+function renderInput(q){
+  input.innerHTML = '';
+  var box = el('div');
+  if (q.type === 'scale'){
+    var n = q.max - q.min + 1, grid = el('div','scale ' + (n > 5 ? 's11' : 's5'));
+    for (var v = q.min; v <= q.max; v++) (function(v){
+      var b = el('button','opt',String(v)); b.type = 'button';
+      b.onclick = function(){ answer(q, v); }; grid.appendChild(b);
+    })(v);
+    box.appendChild(grid);
+    var lb = el('div','scale-labels'); lb.appendChild(el('span',null,q.min + ' = ' + q.minLabel)); lb.appendChild(el('span',null,q.max + ' = ' + q.maxLabel));
+    box.appendChild(lb);
+  }
+  if (q.type === 'single'){
+    var list = el('div','list');
+    q.options.forEach(function(o){ var b = el('button','opt',o); b.type = 'button'; b.onclick = function(){ answer(q, o); }; list.appendChild(b); });
+    box.appendChild(list);
+  }
+  if (q.type === 'multi'){
+    var sel = [], list2 = el('div','list'), btns = [];
+    var go = el('button','btn btn-primary','Continuar'); go.type = 'button'; go.disabled = true;
+    q.options.forEach(function(o){
+      var b = el('button','opt',o); b.type = 'button'; b.setAttribute('aria-pressed','false'); btns.push(b);
+      b.onclick = function(){
+        var k = sel.indexOf(o);
+        if (k >= 0) sel.splice(k,1);
+        else if (o === q.exclusive) sel = [o];
+        else { sel = sel.filter(function(x){ return x !== q.exclusive; }); sel.push(o); }
+        btns.forEach(function(bb){ var on = sel.indexOf(bb.textContent) >= 0; bb.classList.toggle('sel', on); bb.setAttribute('aria-pressed', on); });
+        go.disabled = !sel.length;
+      };
+      list2.appendChild(b);
+    });
+    go.onclick = function(){ answer(q, q.options.filter(function(o){ return sel.indexOf(o) >= 0; })); };
+    box.appendChild(list2);
+    var r = el('div','row'); r.appendChild(go); box.appendChild(r);
+  }
+  if (q.type === 'text'){
+    var ta = el('textarea'); ta.placeholder = 'Escreva aqui…'; ta.maxLength = 1500;
+    var send = el('button','btn btn-primary','Enviar'); send.type = 'button'; send.disabled = true;
+    ta.oninput = function(){ send.disabled = !ta.value.trim(); };
+    send.onclick = function(){ answer(q, ta.value.trim()); };
+    box.appendChild(ta);
+    var r2 = el('div','row');
+    if (q.optional){ var skip = el('button','btn btn-ghost','Pular'); skip.type = 'button'; skip.onclick = function(){ answer(q, ''); }; r2.appendChild(skip); }
+    r2.appendChild(send); box.appendChild(r2);
+  }
+  var u = undoLink(); if (u){ var w = el('div'); w.style.cssText = 'display:flex;justify-content:flex-end;margin-top:8px'; w.appendChild(u); box.appendChild(w); }
+  input.appendChild(box);
+  scrollEnd();
+}
+
+function finish(){
+  input.innerHTML = '';
+  document.getElementById('bar').style.width = '100%';
+  botSay('Muito obrigado' + (BOOT.nome ? ', ' + BOOT.nome : '') + '! Suas respostas ajudam a gente a melhorar o serviço.', function(){
+    botSay('Pode fechar esta página.');
+  });
+}
+
+// ------------------------------------------------ início
+(function start(){
+  if (!BOOT.token){
+    botSay('Não encontramos esta pesquisa. Confira se o link está completo.', null, true);
+    return;
+  }
+  if (BOOT.concluded){
+    botSay('Oi' + (BOOT.nome ? ', ' + BOOT.nome : '') + '! Você já respondeu esta pesquisa. Muito obrigado!', null, true);
+    document.getElementById('bar').style.width = '100%';
+    return;
+  }
+  Object.keys(PRE).forEach(function(k){ answers[k] = PRE[k]; });
+  var saved = BOOT.answers || {};
+  var hasSaved = Object.keys(saved).some(function(k){ return PRE[k] === undefined; });
+  var hi = 'Oi' + (BOOT.nome ? ', ' + BOOT.nome : '') + '! Aqui é da ' + BOOT.marca + '.';
+
+  if (hasSaved){
+    // reconstrói o histórico já respondido, sem animação
+    botSay(hi, null, true);
+    botSay('Que bom te ver de novo! Vamos continuar de onde você parou.', null, true);
+    var i = nextIndex(-1);
+    while (i >= 0 && saved[Q[i].id] !== undefined){
+      var q = Q[i];
+      answers[q.id] = saved[q.id];
+      botSay(fill(q.text), function(node){ hist.push({ qid:q.id, nodes:[node] }); }, true);
+      hist[hist.length - 1].nodes.push(meSay(saved[q.id] === '' ? 'Pular' : asText(q, saved[q.id])));
+      i = nextIndex(i);
+    }
+    updateBar();
+    ask(i, true);
+    return;
+  }
+  botSay(hi, function(){
+    botSay('Queremos saber como foi o seu ' + BOOT.servico + '. São perguntas rápidas, leva uns 3 minutos.', function(){
+      updateBar(); ask(nextIndex(-1));
+    });
+  });
+})();
+</script>
+</body>
+</html>
